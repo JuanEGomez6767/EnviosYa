@@ -2,6 +2,11 @@ package modelo;
 
 import java.util.ArrayList;
 
+/**
+ * Clase contenedora del sistema: implemente aqui la logica.
+ * Use ArrayList para guardar los objetos. Cree en el paquete modelo las demas clases que necesite.
+ * NO cambie el nombre ni los parametros de estos metodos: el controlador los usa tal cual.
+ */
 public class CentralEnvios {
 
     private ArrayList<Vehiculo> vehiculos;
@@ -85,7 +90,38 @@ public class CentralEnvios {
 
     // RF3. Enviar vehiculo a taller - boton "Enviar a taller"
     public String enviarATaller(String placa) {
-        return "enviarATaller: sin implementar";
+        if (esVacio(placa)) {
+            return "ERROR: la placa es obligatoria.";
+        }
+        Vehiculo taller = buscarVehiculo(placa);
+        if (taller == null) {
+            return "ERROR: no existe un vehiculo con la placa " + placa.trim() + ".";
+        }
+        if (taller.estaEnTaller()) {
+            return "ERROR: el vehiculo " + taller.getPlaca() + " ya esta en taller.";
+        }
+        ArrayList<Paquete> porRedistribuir = new ArrayList<>(taller.getPaquetes());
+        taller.enviarATaller();
+
+        int redistribuidos = 0;
+        int quedaronPendientes = 0;
+        String texto = "Vehiculo " + taller.getPlaca() + " enviado a taller.\n";
+
+        for (Paquete p : porRedistribuir) {
+            Vehiculo destino = elegirVehiculo(p);
+            if (destino == null) {
+                pendientes.add(p);
+                quedaronPendientes++;
+                texto += "  " + p.getGuia() + " -> pendiente\n";
+            } else {
+                destino.agregarPaquete(p);
+                redistribuidos++;
+                texto += "  " + p.getGuia() + " -> " + destino.getPlaca() + "\n";
+            }
+        }
+
+        texto += "Redistribuidos: " + redistribuidos + " | Pendientes: " + quedaronPendientes;
+        return texto;
     }
 
     // ---------- Metodos auxiliares (privados) ----------
@@ -116,7 +152,6 @@ public class CentralEnvios {
         }
         return false;
     }
-
     private Vehiculo elegirVehiculo(Paquete p) {
         Vehiculo elegido = null;
         for (Vehiculo v : vehiculos) {
