@@ -58,7 +58,29 @@ public class CentralEnvios {
 
     // RF2. Registrar paquete - boton "Registrar paquete"
     public String registrarPaquete(String guia, String destino, double peso) {
-        return "registrarPaquete: sin implementar";
+        if (esVacio(guia)) {
+            return "ERROR: la guia es obligatoria.";
+        }
+        if (esVacio(destino)) {
+            return "ERROR: el destino es obligatorio.";
+        }
+        if (existeGuia(guia)) {
+            return "ERROR: la guia " + guia.trim() + " ya existe.";
+        }
+        if (peso <= 0) {
+            return "ERROR: el peso debe ser mayor que cero.";
+        }
+
+        Paquete paquete = new Paquete(guia.trim(), destino.trim(), peso);
+        Vehiculo elegido = elegirVehiculo(paquete);
+
+        if (elegido == null) {
+            pendientes.add(paquete);
+            return "Paquete " + paquete.getGuia() + " no cabe en ningun vehiculo: queda pendiente.";
+        }
+        elegido.agregarPaquete(paquete);
+        return "Paquete " + paquete.getGuia() + " asignado al vehiculo " + elegido.getPlaca()
+                + ". Capacidad libre: " + elegido.getCapacidadLibre() + " kg.";
     }
 
     // RF3. Enviar vehiculo a taller - boton "Enviar a taller"
@@ -79,5 +101,31 @@ public class CentralEnvios {
             }
         }
         return null;
+    }
+
+    private boolean existeGuia(String guia) {
+        for (Vehiculo v : vehiculos) {
+            if (v.tieneGuia(guia.trim())) {
+                return true;
+            }
+        }
+        for (Paquete p : pendientes) {
+            if (p.getGuia().equalsIgnoreCase(guia.trim())) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private Vehiculo elegirVehiculo(Paquete p) {
+        Vehiculo elegido = null;
+        for (Vehiculo v : vehiculos) {
+            if (v.estaDisponible() && v.cabe(p)) {
+                if (elegido == null || v.getCapacidadLibre() > elegido.getCapacidadLibre()) {
+                    elegido = v;
+                }
+            }
+        }
+        return elegido;
     }
 }
